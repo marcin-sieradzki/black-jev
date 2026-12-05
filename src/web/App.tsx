@@ -1,13 +1,14 @@
 import { Button, FactList, Meter, Section, Stat, Tag, Text } from "@mylder/perron";
 import pauseIcon from "@mylder/perron/icons/pause.svg?raw";
 import playIcon from "@mylder/perron/icons/play.svg?raw";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatTotal, handTotal, type Card } from "../engine/cards.js";
 import type { Outcome } from "../engine/game.js";
 import { money } from "../engine/narrate.js";
 import { RULES } from "../engine/rules.js";
 import type { HandRecord, State } from "../engine/state.js";
 import type { Table } from "./playback.js";
+import { Table3D } from "./Table3D.js";
 import { useRound, type Status } from "./useRound.js";
 
 function Icon({ svg }: { svg: string }) {
@@ -308,8 +309,39 @@ function HistoryView({ history }: { history: HandRecord[] }) {
   );
 }
 
+type Theme = "light" | "dark";
+
+/** The visitor's theme: the system's until they pick one, then theirs, kept for the next visit. */
+function useTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const kept = localStorage.getItem("black-jev:theme");
+    if (kept === "light" || kept === "dark") return kept;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+  const [picked, setPicked] = useState(() => localStorage.getItem("black-jev:theme") !== null);
+  useEffect(() => {
+    if (picked) document.documentElement.dataset.theme = theme;
+  }, [theme, picked]);
+  // Until the visitor picks, follow the system when it changes.
+  useEffect(() => {
+    if (picked) return;
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => setTheme(dark.matches ? "dark" : "light");
+    dark.addEventListener("change", follow);
+    return () => dark.removeEventListener("change", follow);
+  }, [picked]);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem("black-jev:theme", next);
+    setPicked(true);
+    setTheme(next);
+  };
+  return [theme, toggle];
+}
+
 export function App() {
   const [paused, setPaused] = useState(false);
+  const [theme, toggleTheme] = useTheme();
   const { status, error, round, table, state, history, nextMoveAt, serverNow } = useRound(paused);
   const badge = STATUS[status];
 
@@ -334,6 +366,9 @@ export function App() {
           >
             {paused ? "Resume" : "Pause"}
           </Button>
+          <Button variant="outline" size="small" onClick={toggleTheme}>
+            {theme === "dark" ? "Light theme" : "Dark theme"}
+          </Button>
         </div>
       </header>
       {error && (
@@ -347,18 +382,17 @@ export function App() {
         </Text>
       )}
 
-      <div className="arena">
-        <div className="round-head">
-          <Text variant="heading-sm" render={<h2 />}>
-            {round ? `Round ${round.id.toLocaleString("en-US")}` : "Waiting for the first deal"}
-          </Text>
-          <NextMove status={status} nextMoveAt={nextMoveAt} serverNow={serverNow} />
+      <main className="desk">
+        <div className="arena">
+          <div className="round-head">
+            <Text variant="heading-sm" render={<h2 />}>
+              {round ? `Round ${round.id.toLocaleString("en-US")}` : "Waiting for the first deal"}
+            </Text>
+            <NextMove status={status} nextMoveAt={nextMoveAt} serverNow={serverNow} />
+          </div>
+          <Table3D table={table} bankroll={state?.bankroll ?? null} theme={theme} fallback={<TableView table={table} />} />
         </div>
-        <TableView table={table} />
-      </div>
-
-      <main className="layout">
-        <div className="main-column">
+        <aside className="side-column">
           <DecisionView table={table} />
           <Section title="This round">
             <ol className="log">
@@ -367,11 +401,11 @@ export function App() {
               ))}
             </ol>
           </Section>
-        </div>
-        <aside className="side-column">
-          <StatsView state={state} />
         </aside>
       </main>
+      <div className="stats">
+        <StatsView state={state} />
+      </div>
       <HistoryView history={history} />
       <footer>
         <Text variant="caption" emphasis="tertiary">

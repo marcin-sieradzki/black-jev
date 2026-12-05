@@ -5,7 +5,7 @@ body {
 }
 
 .page {
-  max-width: 72rem;
+  max-width: 84rem;
   margin: 0 auto;
   padding: var(--perron-space-500) var(--perron-space-200) var(--perron-space-800);
   display: grid;
@@ -39,23 +39,156 @@ body {
   display: inline-flex;
 }
 
-.layout {
+/*
+ * The table's own colours, the few Perron has no token for: the felt, the rail and the fixtures
+ * on it. One value per theme, switched by the colour scheme Perron sets.
+ */
+:root {
+  --table-felt: light-dark(#cfe3d6, #1c4434);
+  --table-felt-print: light-dark(#5c8a72, #5e8c76);
+  --table-rail: light-dark(var(--perron-palette-neutral-700), var(--perron-palette-neutral-950));
+  --table-fixture: light-dark(var(--perron-palette-neutral-600), var(--perron-palette-neutral-700));
+  --table-card: light-dark(var(--perron-palette-neutral-0), #f4f5f2);
+  --table-bar-chosen: light-dark(var(--perron-palette-blue-700), var(--perron-palette-blue-300));
+  --table-bar-other: light-dark(var(--perron-palette-neutral-300), var(--perron-palette-neutral-600));
+  --table-chip-green: light-dark(var(--perron-palette-green-700), var(--perron-palette-green-300));
+}
+
+/* The 3D table with Jev's call beside it; on a narrow screen the call drops under the table. */
+.desk {
+  display: grid;
+  gap: var(--perron-space-500);
+}
+
+.stats {
   display: grid;
   gap: var(--perron-space-500);
 }
 
 @media (min-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  .desk {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    align-items: start;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 }
 
-.main-column,
 .side-column {
   display: grid;
   gap: var(--perron-space-500);
   min-width: 0;
+}
+
+/* The 3D stage: the canvas fills it and the words are pinned over the picture. */
+.stage {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 3 / 2;
+  max-block-size: 44rem;
+  overflow: hidden;
+  border-radius: var(--perron-radius-lg);
+}
+
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.stage-canvas:active {
+  cursor: grabbing;
+}
+
+/* Before the scene is up, or without WebGL, the flat table shows in the same place. */
+.stage:not([data-state="ready"]) {
+  aspect-ratio: auto;
+  max-block-size: none;
+  overflow: visible;
+}
+
+.stage:not([data-state="ready"]) .stage-canvas {
+  display: none;
+}
+
+.stage-fallback {
+  display: grid;
+  justify-items: center;
+}
+
+.pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--perron-space-050);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.pin-text {
+  padding: var(--perron-space-025, 2px) var(--perron-space-100);
+  border-radius: var(--perron-radius-sm);
+  background: var(--perron-color-surface-raised);
+  border: var(--perron-border-width-025) solid var(--perron-color-border-subtle);
+  color: var(--perron-color-text-primary);
+  font: var(--perron-typography-data-sm);
+}
+
+.pin-text[data-danger] {
+  color: var(--perron-color-text-danger);
+}
+
+/* The share behind a bar, standing just above it; the pin's top edge is the bar's top. */
+.pin-bar {
+  display: grid;
+  justify-items: center;
+  translate: 0 -100%;
+  font: var(--perron-typography-data-sm);
+  font-weight: 600;
+  color: var(--perron-color-text-secondary);
+  text-shadow: 0 0 var(--perron-space-050) var(--perron-color-surface-default);
+}
+
+.pin-bar[data-chosen] {
+  color: var(--perron-color-text-info);
+}
+
+.pin-bar small {
+  font: var(--perron-typography-caption);
+  text-transform: capitalize;
+}
+
+.stage-hint {
+  position: absolute;
+  inset-block-end: var(--perron-space-150);
+  inset-inline-start: var(--perron-space-200);
+  pointer-events: none;
+}
+
+@media (hover: none) {
+  .stage-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .stage {
+    aspect-ratio: 5 / 4;
+  }
 }
 
 /* The table in the middle of the page, under the round's name. */

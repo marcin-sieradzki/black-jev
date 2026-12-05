@@ -2,7 +2,7 @@
 
 Jev, TypeSafe AI's decision model, playing Blackjack against a simulated dealer, one move every 3 seconds, but only while someone has the page open. Its bankroll and every round's history live in Upstash, so every device sees the same Jev and it picks up where it stopped. Hosting is free: Vercel Hobby and Upstash's free plan.
 
-The page is built with Perron, Mylder's design system (`@mylder/perron`): its tokens, fonts and components, in light and dark.
+The page is built with Perron, Mylder's design system (`@mylder/perron`): its tokens, fonts and components, in light and dark. The table itself is a 3D scene in three.js, seen from Jev's seat: cards come out of the shoe, Jev's bankroll stands in chips on the felt, and each call rises as a bar per option. Drag to turn the table. Where WebGL isn't available the flat table shows instead.
 
 ## Jev
 
@@ -58,5 +58,5 @@ To start Jev over, delete the `black-jev:table` and `black-jev:history` keys in 
 - `src/engine/`: the game, with no browser or server in it. `cards.ts` (cards, totals, the shoe), `rules.ts`, `strategy.ts` (basic strategy and the close calls), `jev.ts` (the decider interface, the TypeSafe client and the stand-in), `game.ts` (one round, move by move), `state.ts` (the bankroll, rebuys and running totals, round by round), `narrate.ts` (a line per move).
 - `server/`: `round.ts` deals and saves rounds, `kv.ts` is Upstash or Redis in memory, `handlers.ts` turns them into HTTP responses.
 - `api/`: the Vercel functions, one line each over `server/handlers.ts`.
-- `src/web/`: the page. `playback.ts` is what a round shows at any moment on the server's clock, `useRound.ts` follows the table and pauses with the tab, `App.tsx` draws it with Perron.
+- `src/web/`: the page. `playback.ts` is what a round shows at any moment on the server's clock, `useRound.ts` follows the table and pauses with the tab, `App.tsx` draws it with Perron. `scene/layout.ts` works out where every card, chip and bar lies on the 3D table, `scene/TableScene.ts` draws that with three.js, and `Table3D.tsx` pins the page's words over the picture.
 - `.claude/skills/`: agent skills for working on the code, such as `improve-codebase-architecture`; `GLOSSARY.md` holds the words they use for the game.
